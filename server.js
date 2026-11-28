@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url'
 import path from 'path'
 import { Resend } from 'resend'
 import db from './db.js'
+import { computeStats, rankByAverage } from './stats.js'
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
@@ -13,6 +14,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
 const PORT = process.env.PORT || 3001
 const IS_PROD = process.env.NODE_ENV === 'production'
+// Votes needed before percentages are shown; low in dev so the feature can be tested
+const STATS_MIN_VOTES = Number(process.env.STATS_MIN_VOTES) || (IS_PROD ? 20 : 1)
 
 // Returns current datetime as a string in ET (e.g. "2026-03-31 23:59:59")
 function getNowET() {
@@ -42,8 +45,12 @@ app.post('/api/opinion', (req, res) => {
   }
 
   try {
+    // One response per session per puzzle, and the latest one wins. Puzzles repeat
+    // while they're on rotation, so a returning player replaces their old ranking.
     db.prepare(
-      'INSERT INTO opinion_responses (puzzle_id, session_id, ranking, submitted_at) VALUES (?, ?, ?, ?)',
+      `INSERT INTO opinion_responses (puzzle_id, session_id, ranking, submitted_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (puzzle_id, session_id)
+       DO UPDATE SET ranking = excluded.ranking, submitted_at = excluded.submitted_at`,
     ).run(puzzleId, sessionId.trim(), JSON.stringify(ranking), getNowET())
 
     // Force WAL checkpoint so the row is immediately visible on disk
@@ -52,12 +59,29 @@ app.post('/api/opinion', (req, res) => {
     console.log(`[opinion] recorded puzzle=${puzzleId} session=${sessionId.trim().slice(0, 8)}…`)
     return res.json({ success: true })
   } catch (err) {
-    if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-      return res.json({ success: true, alreadySubmitted: true })
-    }
     console.error('DB error on POST /api/opinion:', err)
     return res.status(500).json({ error: 'Server error' })
   }
+})
+
+// ---------------------------------------------------------------------------
+// GET /api/opinion/mine/:puzzleId
+// Returns this session's most recent ranking for a puzzle, or null.
+// The session id goes in a header so it stays out of URLs and access logs.
+// ---------------------------------------------------------------------------
+app.get('/api/opinion/mine/:puzzleId', (req, res) => {
+  const puzzleId = Number(req.params.puzzleId)
+  const sessionId = req.get('X-Session-Id')?.trim()
+  if (!Number.isInteger(puzzleId) || !sessionId) {
+    return res.status(400).json({ error: 'Invalid request' })
+  }
+
+  const row = db
+    .prepare('SELECT ranking FROM opinion_responses WHERE puzzle_id = ? AND session_id = ?')
+    .get(puzzleId, sessionId)
+
+  res.set('Cache-Control', 'no-store')
+  return res.json({ ranking: row ? JSON.parse(row.ranking) : null })
 })
 
 // ---------------------------------------------------------------------------
@@ -75,28 +99,28 @@ app.get('/api/opinion/aggregate/:puzzleId', (req, res) => {
     return res.json({ hasData: false, rankedIds: [] })
   }
 
-  const positionSums = {}
-  const positionCounts = {}
+  const rankings = rows.map(row => JSON.parse(row.ranking))
+  return res.json({ hasData: true, rankedIds: rankByAverage(rankings) })
+})
 
-  for (const row of rows) {
-    const ranking = JSON.parse(row.ranking) // array of item ids, index 0 = rank 1
-    ranking.forEach((itemId, index) => {
-      if (positionSums[itemId] === undefined) {
-        positionSums[itemId] = 0
-        positionCounts[itemId] = 0
-      }
-      positionSums[itemId] += index + 1
-      positionCounts[itemId]++
-    })
+// ---------------------------------------------------------------------------
+// GET /api/opinion/stats/:puzzleId
+// Vote breakdown behind the community results. An optional X-Session-Id header
+// adds that player's boldest pick.
+// ---------------------------------------------------------------------------
+app.get('/api/opinion/stats/:puzzleId', (req, res) => {
+  const puzzleId = Number(req.params.puzzleId)
+  if (!Number.isInteger(puzzleId)) {
+    return res.status(400).json({ error: 'Invalid puzzleId' })
   }
 
-  const averages = Object.keys(positionSums).map(id => ({
-    id: Number(id),
-    avg: positionSums[id] / positionCounts[id],
-  }))
-  averages.sort((a, b) => a.avg - b.avg)
+  const entries = db
+    .prepare('SELECT session_id, ranking FROM opinion_responses WHERE puzzle_id = ?')
+    .all(puzzleId)
+    .map(row => ({ sessionId: row.session_id, ranking: JSON.parse(row.ranking) }))
 
-  return res.json({ hasData: true, rankedIds: averages.map(x => x.id) })
+  res.set('Cache-Control', 'no-store')
+  return res.json(computeStats(entries, req.get('X-Session-Id')?.trim(), STATS_MIN_VOTES))
 })
 
 // ---------------------------------------------------------------------------

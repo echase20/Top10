@@ -14,6 +14,7 @@ export default function GameBoard({ game }) {
     handleDrop,
     handleSubmit,
     handleReset,
+    clearBoard,
     returnToLeft,
     isSubmittable,
     gameStatus,
@@ -27,6 +28,7 @@ export default function GameBoard({ game }) {
   const isPlaying = gameStatus === 'playing'
   const canInteract = isPlaying && !inFeedbackMode
   const gameOver = gameStatus === 'won' || gameStatus === 'lost'
+  const canClear = rightItems.some((item, i) => item && !lockedSlots[i])
 
   const displayItems = gameStatus === 'lost' && correctAnswer ? correctAnswer : rightItems
   const rightHeader = gameStatus === 'won' ? 'You got it! ✓' : gameStatus === 'lost' ? 'Correct Ranking' : 'Your Ranking'
@@ -40,8 +42,13 @@ export default function GameBoard({ game }) {
   const slotRefs = useRef(Array(10).fill(null))
   const flyEls = useRef([])
 
+  // Bumped on reset so callbacks from an unfinished animation do nothing;
+  // otherwise they'd hide the Items column in the new game
+  const animRunRef = useRef(0)
+
   useEffect(() => {
     if (gameStatus === 'playing') {
+      animRunRef.current += 1
       setAnimPhase('idle')
       setFlyItems([])
     }
@@ -56,9 +63,12 @@ export default function GameBoard({ game }) {
 
     // Hiding left column happens on next render (animPhase change drives the class)
     setAnimPhase('animating')
+    const run = animRunRef.current
+    const cancelled = () => run !== animRunRef.current
 
     // Two rAFs to let layout settle after left column disappears
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (cancelled()) return
       const afterRects = slotRefs.current.map(el => el?.getBoundingClientRect())
       const vpCenter = window.innerWidth / 2
       const itemsToAnimate = correctAnswer || rightItems
@@ -92,6 +102,7 @@ export default function GameBoard({ game }) {
 
       // One more rAF to let React render the flying elements before animating
       requestAnimationFrame(() => {
+        if (cancelled()) return
         items.forEach((data, i) => {
           const el = flyEls.current[i]
           if (!el) return
@@ -107,7 +118,7 @@ export default function GameBoard({ game }) {
         })
 
         // Switch to done — keep flyItems alive so clones remain as the final display
-        setTimeout(() => setAnimPhase('done'), items.length * 500 + 200)
+        setTimeout(() => { if (!cancelled()) setAnimPhase('done') }, items.length * 500 + 200)
       })
     }))
   }, [gameOver, animPhase])
@@ -396,6 +407,11 @@ export default function GameBoard({ game }) {
               disabled={!isSubmittable}
             >
               Submit Ranking
+            </button>
+          )}
+          {canInteract && (
+            <button className="clear-btn" onClick={clearBoard} disabled={!canClear}>
+              Clear board
             </button>
           )}
           {isPlaying && inFeedbackMode && (

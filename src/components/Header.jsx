@@ -1,4 +1,4 @@
-export default function Header({ onShowStats, onOpenMenu, streak }) {
+export default function Header({ onShowStats, onOpenMenu, onShowLegend, streak }) {
   return (
     <header className="header">
       <div className="header-content">
@@ -10,6 +10,11 @@ export default function Header({ onShowStats, onOpenMenu, streak }) {
         </div>
         <h1 className="header-title">TOP 10</h1>
         <div className="header-right">
+          {onShowLegend && (
+            <button className="icon-button" onClick={onShowLegend} title="Color legend" aria-label="Color legend">
+              🎨
+            </button>
+          )}
           <button className="icon-button" onClick={onShowStats} title="Statistics">
             📊
           </button>

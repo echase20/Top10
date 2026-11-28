@@ -4,6 +4,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Food',
       question: 'Rank these foods from your personal favorite to least favorite',
+      rankingQuestion: 'Guess how the community ranked these foods, from favorite to least favorite',
       items: [
         { id: 1, name: 'Pizza' },
         { id: 2, name: 'Sushi' },
@@ -23,6 +24,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Travel',
       question: 'Rank these travel destinations from most to least desirable to visit',
+      rankingQuestion: 'Guess how the community ranked these travel destinations, from most to least desirable to visit',
       items: [
         { id: 1, name: 'Tokyo, Japan' },
         { id: 2, name: 'Paris, France' },
@@ -42,6 +44,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Music',
       question: 'Rank these music genres from your personal favorite to least favorite',
+      rankingQuestion: 'Guess how the community ranked these music genres, from favorite to least favorite',
       items: [
         { id: 1, name: 'Pop' },
         { id: 2, name: 'Hip-Hop / Rap' },
@@ -61,6 +64,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Superpowers',
       question: 'Rank these superpowers from most to least desirable to have',
+      rankingQuestion: 'Guess how the community ranked these superpowers, from most to least desirable to have',
       items: [
         { id: 1, name: 'Fly anywhere instantly' },
         { id: 2, name: 'Read minds' },
@@ -74,30 +78,13 @@ export const puzzles = [
         { id: 10, name: 'Control the weather' },
       ],
     },
-    // Temporary fallback used when no community responses exist yet
-    rankingPuzzle: {
-      category: 'Cinema History',
-      question: 'Rank these iconic films from oldest to newest',
-      hint: 'By original theatrical release year',
-      items: [
-        { id: 1, name: 'Gone with the Wind', correctRank: 1 },
-        { id: 2, name: 'Casablanca', correctRank: 2 },
-        { id: 3, name: 'Psycho', correctRank: 3 },
-        { id: 4, name: '2001: A Space Odyssey', correctRank: 4 },
-        { id: 5, name: 'The Godfather', correctRank: 5 },
-        { id: 6, name: 'Star Wars', correctRank: 6 },
-        { id: 7, name: 'E.T. the Extra-Terrestrial', correctRank: 7 },
-        { id: 8, name: 'Jurassic Park', correctRank: 8 },
-        { id: 9, name: 'The Dark Knight', correctRank: 9 },
-        { id: 10, name: 'Parasite', correctRank: 10 },
-      ],
-    },
   },
   {
     id: 4,
     opinionPuzzle: {
       category: 'Pets',
       question: 'Rank these animals from most to least desirable as a pet',
+      rankingQuestion: 'Guess how the community ranked these animals, from most to least desirable as a pet',
       items: [
         { id: 1, name: 'Dog' },
         { id: 2, name: 'Cat' },
@@ -117,6 +104,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Social Media',
       question: 'Rank these social media platforms from your personal favorite to least favorite',
+      rankingQuestion: 'Guess how the community ranked these social media platforms, from favorite to least favorite',
       items: [
         { id: 1, name: 'Instagram' },
         { id: 2, name: 'YouTube' },
@@ -136,6 +124,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Sports',
       question: 'Rank these sports from most to least enjoyable to watch',
+      rankingQuestion: 'Guess how the community ranked these sports, from most to least enjoyable to watch',
       items: [
         { id: 1, name: 'American Football' },
         { id: 2, name: 'Soccer / Football' },
@@ -155,6 +144,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Movie Genres',
       question: 'Rank these movie genres from your personal favorite to least favorite',
+      rankingQuestion: 'Guess how the community ranked these movie genres, from favorite to least favorite',
       items: [
         { id: 1, name: 'Action / Adventure' },
         { id: 2, name: 'Comedy' },
@@ -174,6 +164,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Free Time',
       question: 'Rank these free time activities from most to least enjoyable',
+      rankingQuestion: 'Guess how the community ranked these free time activities, from most to least enjoyable',
       items: [
         { id: 1, name: 'Gaming' },
         { id: 2, name: 'Reading' },
@@ -193,6 +184,7 @@ export const puzzles = [
     opinionPuzzle: {
       category: 'Fast Food',
       question: 'Rank these fast food chains from your personal favorite to least favorite',
+      rankingQuestion: 'Guess how the community ranked these fast food chains, from favorite to least favorite',
       items: [
         { id: 1, name: "McDonald's" },
         { id: 2, name: 'Chick-fil-A' },

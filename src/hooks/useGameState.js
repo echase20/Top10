@@ -33,13 +33,11 @@ function saveStats(stats) {
 }
 
 function getYesterdayPuzzle() {
-  const devId = localStorage.getItem('top10_dev_puzzleId')
+  // Dev override: the puzzle picked in the DEV panel is the ranking puzzle (no day offset)
+  const devId = import.meta.env.DEV ? localStorage.getItem('top10_dev_puzzleId') : null
   if (devId !== null) {
     const found = puzzles.find(p => p.id === Number(devId))
-    if (found) {
-      const prevIdx = puzzles.indexOf(found)
-      return puzzles[Math.max(0, prevIdx - 1)]
-    }
+    if (found) return found
   }
   const yesterday = getYesterdayStrET()
   const idx = getPuzzleIndex(yesterday)
@@ -49,7 +47,15 @@ function getYesterdayPuzzle() {
 export function useGameState() {
   const todayET = getTodayStrET()
   const yesterdayPuzzle = getYesterdayPuzzle()
-  const basePuzzle = yesterdayPuzzle.opinionPuzzle
+  // Same set as the opinion game, but worded as a guess at the community ranking
+  // so players don't mistake it for a question about their own opinion
+  const basePuzzle = useMemo(
+    () => ({
+      ...yesterdayPuzzle.opinionPuzzle,
+      question: yesterdayPuzzle.opinionPuzzle.rankingQuestion,
+    }),
+    [yesterdayPuzzle],
+  )
   const gameKey = `top10_game_${todayET}_${yesterdayPuzzle.id}`
 
   const [stats, setStats] = useState(loadStats)
@@ -339,7 +345,23 @@ export function useGameState() {
     setSelectedItem(null)
   }, [])
 
-  const canComputeAnswer = communityRanking.hasData || !!yesterdayPuzzle.rankingPuzzle || import.meta.env.DEV
+  // Send every unlocked tile back to the items column in one step. Slots locked
+  // as correct by an earlier guess stay put, and no attempt is used.
+  const clearBoard = useCallback(() => {
+    setGameState(prev => {
+      if (prev.gameStatus !== 'playing' || prev.lastFeedback) return prev
+      const cleared = prev.rightItems.filter((item, i) => item && !prev.lockedSlots[i])
+      if (cleared.length === 0) return prev
+      return {
+        ...prev,
+        leftItems: [...prev.leftItems, ...cleared],
+        rightItems: prev.rightItems.map((item, i) => (prev.lockedSlots[i] ? item : null)),
+      }
+    })
+    setSelectedItem(null)
+  }, [])
+
+  const canComputeAnswer =communityRanking.hasData || !!yesterdayPuzzle.rankingPuzzle || import.meta.env.DEV
   const correctAnswer =
     (gameStatus === 'lost' || gameStatus === 'won') && canComputeAnswer
       ? [...puzzle.items].sort((a, b) => a.correctRank - b.correctRank)
@@ -366,6 +388,8 @@ export function useGameState() {
   return {
     puzzle,
     rankingLoaded: communityRanking.loaded,
+    // True only for real community votes (hasData below is also true for the dev fallback)
+    hasCommunityData: communityRanking.hasData,
     hasData: communityRanking.hasData || !!yesterdayPuzzle.rankingPuzzle || import.meta.env.DEV,
     leftItems,
     rightItems,
@@ -384,6 +408,7 @@ export function useGameState() {
     handleDrop,
     handleSubmit,
     handleReset,
+    clearBoard,
     returnToLeft,
     resetGame,
     resetStats,

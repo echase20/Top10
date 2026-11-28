@@ -1,7 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import logo from './assets/logo.png'
 import Header from './components/Header'
+import { ColorLegendModal } from './components/ColorLegend'
 import GameBoard from './components/GameBoard'
+import GuessHistory from './components/GuessHistory'
+import RankingComparison from './components/RankingComparison'
+import CommunityStats from './components/CommunityStats'
 import OpinionBoard from './components/OpinionBoard'
 import StatsModal from './components/StatsModal'
 import WelcomeModal from './components/WelcomeModal'
@@ -17,6 +21,7 @@ import './App.css'
 export default function App() {
   const [view, setView] = useState('ranking')
   const [showStats, setShowStats] = useState(false)
+  const [showLegend, setShowLegend] = useState(false)
 
   // Sync theme to <html> so gradient pseudo-elements can live there
   // (avoids isolation: isolate on .app which breaks position:fixed fly clones)
@@ -71,6 +76,8 @@ export default function App() {
           setShowWelcome(false)
           setShowMenu(true)
         }}
+        // Only the ranking game has color feedback
+        onShowLegend={view === 'ranking' ? () => setShowLegend(true) : null}
         streak={stats.currentStreak}
       />
 
@@ -81,6 +88,16 @@ export default function App() {
               <span className="category-badge">{puzzle.category}</span>
               <h2 className="question">{puzzle.question}</h2>
               <p className="attempts-remaining">{rankingStatus}</p>
+              {/* Lives above the board so it can't push the two columns out of line */}
+              <div className="result-actions">
+                <GuessHistory attempts={game.attempts} />
+                {rankingDone && game.hasCommunityData && (
+                  <>
+                    <RankingComparison puzzleId={puzzle.id} communityItems={game.correctAnswer} />
+                    <CommunityStats puzzleId={puzzle.id} communityItems={game.correctAnswer} />
+                  </>
+                )}
+              </div>
             </div>
             {rankingLoaded && hasData && <GameBoard game={game} />}
             {rankingDone && (
@@ -122,6 +139,8 @@ export default function App() {
         />
       )}
 
+      {showLegend && <ColorLegendModal onClose={() => setShowLegend(false)} />}
+
       {showMenu && (
         <MenuPanel
           onClose={() => setShowMenu(false)}
@@ -144,7 +163,9 @@ export default function App() {
       {activeMenuModal === 'feedback' && <FeedbackForm onClose={() => setActiveMenuModal(null)} />}
       {activeMenuModal === 'suggestions' && <SuggestionsForm onClose={() => setActiveMenuModal(null)} />}
 
-      {import.meta.env.DEV && <DevPanel game={game} opinion={opinion} />}
+      {import.meta.env.DEV && (
+        <DevPanel game={game} opinion={opinion} view={view} onChangeView={setView} />
+      )}
     </div>
   )
 }

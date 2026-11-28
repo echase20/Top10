@@ -4,10 +4,12 @@ import { shuffleArray, getPuzzleIndex, getTodayStrET } from '../utils/gameLogic'
 import { getSessionId } from '../utils/session'
 
 function getTodayPuzzle() {
-  const devId = localStorage.getItem('top10_dev_puzzleId')
+  const devId = import.meta.env.DEV ? localStorage.getItem('top10_dev_puzzleId') : null
   if (devId !== null) {
     const found = puzzles.find(p => p.id === Number(devId))
-    if (found) return found
+    // Same pairing as production: the DEV panel picks the ranking puzzle, so the
+    // opinion game gets the one after it (wrapping from the last back to the first)
+    if (found) return puzzles[(puzzles.indexOf(found) + 1) % puzzles.length]
   }
   const today = getTodayStrET()
   const idx = getPuzzleIndex(today)

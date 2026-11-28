@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { puzzles } from '../data/puzzles'
 import { getTodayStrET } from '../utils/gameLogic'
 
-export default function DevPanel({ game, opinion }) {
+export default function DevPanel({ game, opinion, view, onChangeView }) {
   const [open, setOpen] = useState(false)
   const { puzzle, attempts, gameStatus, lastFeedback, resetGame, resetStats } = game
 
@@ -22,7 +22,7 @@ export default function DevPanel({ game, opinion }) {
   const switchPuzzle = id => {
     const key = `top10_game_${id}`
     localStorage.removeItem(key)
-    // Store the override so getTodayPuzzle picks it up after reload
+    // Store the override: after reload, ranking uses this puzzle and opinion uses the next
     localStorage.setItem('top10_dev_puzzleId', String(id))
     window.location.reload()
   }
@@ -43,6 +43,12 @@ export default function DevPanel({ game, opinion }) {
           </div>
 
           <div className="dev-actions">
+            <button
+              className="dev-btn"
+              onClick={() => onChangeView(view === 'ranking' ? 'opinion' : 'ranking')}
+            >
+              ⇄ Go to {view === 'ranking' ? 'Opinion' : 'Ranking'} Screen
+            </button>
             <button className="dev-btn" onClick={resetGame}>
               ↺ Reset Ranking Game
             </button>
